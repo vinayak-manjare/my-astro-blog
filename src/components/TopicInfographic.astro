@@ -1,0 +1,579 @@
+---
+import { INTERVIEW_INFOGRAPHICS } from '../data/interviewInfographics';
+
+interface Props {
+	topic: string;
+}
+
+const { topic } = Astro.props;
+const infographic = INTERVIEW_INFOGRAPHICS[topic];
+
+if (!infographic) {
+	throw new Error(`Missing interview infographic for topic: ${topic}`);
+}
+
+---
+
+<figure class="topic-infographic">
+	<figcaption>
+		<p class="eyebrow">{topic}</p>
+		<strong>{infographic.heading}</strong>
+		<span>{infographic.description}</span>
+	</figcaption>
+	<div
+		class:list={['concept-diagram', `diagram-${infographic.kind}`]}
+		role="group"
+		aria-label={`${topic}: ${infographic.heading}. ${infographic.description}`}
+	>
+		{infographic.kind === 'polymorphism' && (
+			<div class="diagram-content">
+				<pre><code>Animal pet = new Dog();
+pet.speak();</code></pre>
+				<div class="diagram-flow">
+					<div class="diagram-node">
+						<small>Reference type</small>
+						<strong>Animal</strong>
+						<span>allows calling speak()</span>
+					</div>
+					<span class="diagram-arrow" aria-hidden="true">&rarr;</span>
+					<div class="diagram-node diagram-node--accent">
+						<small>Runtime object</small>
+						<strong>Dog</strong>
+						<span>runs Dog.speak()</span>
+					</div>
+				</div>
+				<p class="diagram-note">Overridden instance methods dispatch using the actual object's class.</p>
+			</div>
+		)}
+
+		{infographic.kind === 'map-choice' && (
+			<div class="table-scroll">
+				<table>
+					<thead>
+						<tr><th>Need</th><th>Choose</th><th>Remember</th></tr>
+					</thead>
+					<tbody>
+						<tr><td>Fast key lookup</td><td><code>HashMap</code></td><td>Average O(1); no iteration order guarantee</td></tr>
+						<tr><td>Sorted keys / ranges</td><td><code>TreeMap</code></td><td>O(log n); keys have an ordering</td></tr>
+						<tr><td>Insertion iteration order</td><td><code>LinkedHashMap</code></td><td>Preserves encounter order</td></tr>
+					</tbody>
+				</table>
+			</div>
+		)}
+
+		{infographic.kind === 'volatile-visibility' && (
+			<div class="diagram-content">
+				<div class="lane-grid">
+					<div class="lane">
+						<strong>Writer thread</strong>
+						<code>data = 42;</code>
+						<code>ready = true; <span class="code-comment">// volatile write</span></code>
+					</div>
+					<div class="lane">
+						<strong>Reader thread</strong>
+						<code>if (ready) &lbrace;</code>
+						<code class="lane-indent">use(data);</code>
+						<code>&rbrace; <span class="code-comment">// sees 42</span></code>
+					</div>
+				</div>
+				<p class="diagram-note">The write to <code>ready</code> happens-before a later read that observes it.</p>
+			</div>
+		)}
+
+		{infographic.kind === 'sliding-window' && (
+			<div class="window-example">
+				<div class="window-state">
+					<strong>1. Expand to the repeat</strong>
+					<div class="character-row">
+						<span>a</span><span>b</span><span>c</span><span class="character-repeat">a</span>
+					</div>
+					<p>Window <code>[a, b, c]</code> is valid; next <code>a</code> repeats.</p>
+				</div>
+				<span class="diagram-arrow" aria-hidden="true">&rarr;</span>
+				<div class="window-state">
+					<strong>2. Move left, keep it valid</strong>
+					<div class="character-row">
+						<span class="character-muted">a</span><span class="character-active">b</span><span class="character-active">c</span><span class="character-active">a</span>
+					</div>
+					<p>New window <code>[b, c, a]</code>; best length is <code>3</code>.</p>
+				</div>
+			</div>
+		)}
+
+		{infographic.kind === 'transaction' && (
+			<div class="diagram-content">
+				<div class="diagram-flow">
+					<div class="diagram-node"><strong>Controller</strong><span>handles request</span></div>
+					<span class="diagram-arrow" aria-hidden="true">&rarr;</span>
+					<div class="transaction-boundary">
+						<small>@Transactional boundary</small>
+						<div class="diagram-flow">
+							<div class="diagram-node diagram-node--accent"><strong>Service</strong><span>business operation</span></div>
+							<span class="diagram-arrow" aria-hidden="true">&rarr;</span>
+							<div class="diagram-node"><strong>Repository</strong><span>database changes</span></div>
+						</div>
+					</div>
+				</div>
+				<p class="diagram-note">By default, Spring rolls back on unchecked exceptions and errors; configure checked-exception rollback when needed.</p>
+			</div>
+		)}
+
+		{infographic.kind === 'left-join' && (
+			<div class="join-example">
+				<div class="join-query">
+					<p class="diagram-label">Query</p>
+					<pre><code>SELECT c.name, o.id
+FROM Customer c
+LEFT JOIN Orders o ON o.customer_id = c.id;</code></pre>
+				</div>
+				<div class="table-scroll">
+					<table>
+						<thead><tr><th>Customer</th><th>Order</th></tr></thead>
+						<tbody>
+							<tr><td>Ada</td><td>101</td></tr>
+							<tr><td>Bo</td><td><code>NULL</code></td></tr>
+						</tbody>
+					</table>
+					<p class="diagram-note">Bo stays in the result even without a matching order.</p>
+				</div>
+			</div>
+		)}
+
+		{infographic.kind === 'api-security' && (
+			<div class="diagram-content">
+				<div class="diagram-flow">
+					<div class="diagram-node"><small>1. Who are you?</small><strong>Authenticate</strong><span>invalid → 401</span></div>
+					<span class="diagram-arrow" aria-hidden="true">&rarr;</span>
+					<div class="diagram-node"><small>2. May you do this?</small><strong>Authorize</strong><span>denied → 403</span></div>
+					<span class="diagram-arrow" aria-hidden="true">&rarr;</span>
+					<div class="diagram-node diagram-node--accent"><strong>Handler</strong><span>perform the action</span></div>
+				</div>
+				<p class="diagram-note">A gateway can authenticate and rate-limit; the service must still check access to the specific resource.</p>
+			</div>
+		)}
+
+		{infographic.kind === 'delivery' && (
+			<div class="diagram-content">
+				<div class="diagram-flow">
+					<div class="diagram-node"><strong>Commit</strong><span>source + tests</span></div>
+					<span class="diagram-arrow" aria-hidden="true">&rarr;</span>
+					<div class="diagram-node"><strong>Build</strong><span>test once</span></div>
+					<span class="diagram-arrow" aria-hidden="true">&rarr;</span>
+					<div class="diagram-node diagram-node--accent"><strong>Image @ digest</strong><span>immutable artifact</span></div>
+					<span class="diagram-arrow" aria-hidden="true">→</span>
+					<div class="diagram-node"><strong>Deploy</strong><span>health check</span></div>
+				</div>
+				<div class="delivery-outcomes">
+					<span class="outcome-success">Healthy → route traffic</span>
+					<span class="outcome-failure">Unhealthy → roll back</span>
+				</div>
+			</div>
+		)}
+
+		{infographic.kind === 'branch-coverage' && (
+			<div class="diagram-content">
+				<pre><code>if (valid) save();
+audit();</code></pre>
+				<div class="branch-outcomes">
+					<div class="branch-path">
+						<strong>valid = true</strong>
+						<span>save()</span><span>audit()</span>
+					</div>
+					<div class="branch-path">
+						<strong>valid = false</strong>
+						<span>skip save()</span><span>audit()</span>
+					</div>
+				</div>
+				<p class="diagram-note">A test taking only the true path can execute every line, yet miss the false branch.</p>
+			</div>
+		)}
+	</div>
+</figure>
+
+<style>
+	.topic-infographic {
+		margin: 0;
+		padding: 1rem 1.1rem;
+		border: 1px solid rgb(var(--gray-light));
+		border-radius: 0.75rem;
+		background: rgb(13 19 32 / 82%);
+	}
+
+	.topic-infographic figcaption {
+		display: grid;
+		gap: 0.35rem;
+		margin-bottom: 0.85rem;
+	}
+
+	.eyebrow {
+		margin: 0;
+		color: var(--accent);
+		font-size: 0.65rem;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	.topic-infographic figcaption strong {
+		color: rgb(var(--black));
+		font-size: 1rem;
+	}
+
+	.topic-infographic figcaption span {
+		color: rgb(var(--gray));
+		font-size: 0.85rem;
+		line-height: 1.45;
+	}
+
+	.concept-diagram {
+		padding: 1rem;
+		border: 1px solid rgb(var(--gray-light));
+		border-radius: 0.65rem;
+		background: rgb(var(--gray-light) / 18%);
+	}
+
+	.diagram-content {
+		display: grid;
+		gap: 0.85rem;
+	}
+
+	.diagram-content > pre,
+	.join-query pre {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 100%;
+		overflow-x: auto;
+		margin: 0;
+		padding: 0.7rem 0.85rem;
+		border-radius: 0.5rem;
+		background: #111827;
+		color: #f8fafc;
+		font-size: 0.82rem;
+		line-height: 1.55;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+
+	.diagram-content pre code,
+	.join-query pre code {
+		padding: 0;
+		background: transparent;
+		color: inherit;
+		font-family: Consolas, 'Courier New', monospace;
+	}
+
+	.diagram-flow {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.65rem;
+	}
+
+	.diagram-node {
+		display: grid;
+		min-width: 0;
+		flex: 1;
+		gap: 0.25rem;
+		padding: 0.75rem;
+		border: 1px solid rgb(var(--gray-light));
+		border-radius: 0.55rem;
+		background: #0d1320;
+		text-align: center;
+	}
+
+	.diagram-node--accent {
+		border-color: var(--accent);
+		background: rgb(99 102 241 / 12%);
+	}
+
+	.diagram-node small,
+	.transaction-boundary > small {
+		color: var(--accent);
+		font-size: 0.72rem;
+		font-weight: 700;
+	}
+
+	.diagram-node strong {
+		color: rgb(var(--black));
+		font-size: 0.9rem;
+	}
+
+	.diagram-node span {
+		color: rgb(var(--gray-dark));
+		font-size: 0.75rem;
+		line-height: 1.4;
+	}
+
+	.diagram-arrow {
+		flex: 0 0 auto;
+		color: var(--accent);
+		font-size: 1.4rem;
+		font-weight: 700;
+	}
+
+	.diagram-note {
+		margin: 0;
+		color: rgb(var(--gray-dark));
+		font-size: 0.82rem;
+		line-height: 1.5;
+	}
+
+	.diagram-note code,
+	.diagram-label {
+		font-weight: 700;
+	}
+
+	.table-scroll {
+		overflow-x: auto;
+	}
+
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		background: #0d1320;
+		font-size: 0.82rem;
+		text-align: left;
+	}
+
+	th,
+	td {
+		padding: 0.55rem 0.7rem;
+		border-bottom: 1px solid rgb(var(--gray-light));
+	}
+
+	th {
+		color: rgb(var(--gray-dark));
+		font-size: 0.72rem;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+
+	td code {
+		color: var(--accent-dark);
+		font-weight: 700;
+	}
+
+	.lane-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.75rem;
+	}
+
+	.lane {
+		display: grid;
+		gap: 0.45rem;
+		padding: 0.75rem;
+		border-radius: 0.55rem;
+		background: #0d1320;
+	}
+
+	.lane > strong {
+		font-size: 0.8rem;
+	}
+
+	.lane > code {
+		color: rgb(var(--gray-dark));
+		font-family: Consolas, 'Courier New', monospace;
+		font-size: 0.78rem;
+		overflow-wrap: anywhere;
+	}
+
+	.code-comment {
+		color: rgb(var(--gray));
+	}
+
+	.lane-indent {
+		padding-left: 1rem;
+	}
+
+	.window-example,
+	.join-example {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		align-items: center;
+		gap: 0.8rem;
+	}
+
+	.window-state {
+		display: grid;
+		gap: 0.65rem;
+		padding: 0.8rem;
+		border: 1px solid rgb(var(--gray-light));
+		border-radius: 0.55rem;
+		background: #0d1320;
+	}
+
+	.window-state > strong,
+	.diagram-label {
+		margin: 0;
+		font-size: 0.8rem;
+	}
+
+	.window-state > p {
+		margin: 0;
+		color: rgb(var(--gray-dark));
+		font-size: 0.78rem;
+		line-height: 1.45;
+	}
+
+	.character-row {
+		display: flex;
+		gap: 0.35rem;
+	}
+
+	.character-row span {
+		display: grid;
+		width: 2rem;
+		height: 2rem;
+		place-items: center;
+		border: 1px solid rgb(var(--gray-light));
+		border-radius: 0.35rem;
+		font-family: Consolas, 'Courier New', monospace;
+		font-weight: 700;
+	}
+
+	.character-row .character-repeat {
+		border-color: #b91c1c;
+		background: rgb(127 29 29 / 28%);
+		color: #fca5a5;
+	}
+
+	.character-row .character-muted {
+		opacity: 0.35;
+		text-decoration: line-through;
+	}
+
+	.character-row .character-active {
+		border-color: var(--accent);
+		background: rgb(56 189 248 / 10%);
+	}
+
+	.transaction-boundary {
+		display: grid;
+		gap: 0.5rem;
+		flex: 2;
+		padding: 0.55rem;
+		border: 1px dashed var(--accent);
+		border-radius: 0.65rem;
+	}
+
+	.join-query {
+		display: grid;
+		gap: 0.45rem;
+	}
+
+	.join-example .diagram-note {
+		margin-top: 0.5rem;
+	}
+
+	.diagram-api-security .diagram-flow,
+	.diagram-delivery .diagram-flow {
+		flex-wrap: wrap;
+	}
+
+	.delivery-outcomes {
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.6rem;
+		flex-wrap: wrap;
+		font-size: 0.78rem;
+		font-weight: 700;
+	}
+
+	.outcome-success {
+		color: #166534;
+	}
+
+	.outcome-failure {
+		color: #991b1b;
+	}
+
+	.branch-outcomes {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.75rem;
+	}
+
+	.branch-path {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		flex-wrap: wrap;
+		padding: 0.7rem;
+		border: 1px solid rgb(var(--gray-light));
+		border-radius: 0.55rem;
+		background: #0d1320;
+		font-size: 0.75rem;
+	}
+
+	.branch-path strong {
+		width: 100%;
+		color: var(--accent);
+	}
+
+	.branch-path span:not(:last-child)::after {
+		content: '\2192';
+		margin-left: 0.5rem;
+		color: var(--accent);
+	}
+
+	@media (max-width: 700px) {
+		.topic-infographic {
+			padding: 0.9rem;
+		}
+
+		.concept-diagram {
+			padding: 0.75rem;
+		}
+
+		.diagram-flow {
+			flex-wrap: wrap;
+		}
+
+		.diagram-node {
+			flex-basis: 30%;
+		}
+
+		.transaction-boundary {
+			flex-basis: 100%;
+			order: 1;
+		}
+
+		.transaction-boundary .diagram-flow {
+			flex-wrap: nowrap;
+		}
+
+		.window-example,
+		.join-example {
+			grid-template-columns: 1fr;
+		}
+
+		.window-example > .diagram-arrow {
+			transform: rotate(90deg);
+			justify-self: center;
+		}
+
+		.join-query {
+			min-width: 0;
+		}
+
+		.diagram-delivery .diagram-node {
+			flex-basis: 38%;
+		}
+	}
+
+	@media (max-width: 420px) {
+		.lane-grid,
+		.branch-outcomes {
+			grid-template-columns: 1fr;
+		}
+
+		.diagram-node {
+			flex-basis: 100%;
+		}
+
+		.transaction-boundary .diagram-flow {
+			flex-wrap: wrap;
+		}
+	}
+</style>

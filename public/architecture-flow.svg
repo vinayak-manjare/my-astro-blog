@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="auto" viewBox="0 0 960 440" role="img" aria-labelledby="architecture-title architecture-description">
+  <title id="architecture-title">Event-driven agent platform architecture</title>
+  <desc id="architecture-description">Guarded ingress publishes events to Kafka. Stateless agents consume events, call the ERP gateway through synchronous MCP, and publish outputs to a Flink coordinator, which calls the ERP gateway over HTTPS.</desc>
+  <defs>
+    <pattern id="architecture-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#1E293B" opacity="0.35"/>
+    </pattern>
+    <radialGradient id="architecture-glow-cyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.13"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="architecture-glow-indigo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#4F46E5" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="architecture-clip">
+      <rect x="1" y="1" width="958" height="438" rx="14"/>
+    </clipPath>
+    <marker id="architecture-arrow-sync" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#22D3EE"/>
+    </marker>
+    <marker id="architecture-arrow-async" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#818CF8"/>
+    </marker>
+  </defs>
+  <g clip-path="url(#architecture-clip)">
+    <rect width="960" height="440" fill="#080C14"/>
+    <rect width="960" height="440" fill="url(#architecture-grid)"/>
+    <ellipse cx="586" cy="208" rx="350" ry="195" fill="url(#architecture-glow-cyan)"/>
+    <ellipse cx="782" cy="336" rx="260" ry="145" fill="url(#architecture-glow-indigo)"/>
+
+    <text x="32" y="39" fill="#F8FAFC" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="700">EVENT-DRIVEN AGENT PLATFORM</text>
+    <text x="32" y="61" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-size="11">Guarded ingress · event backbone · tool-enabled agents · coordinated execution</text>
+    <g font-family="JetBrains Mono, monospace" font-size="9" font-weight="600">
+      <path d="M680 38 H709" fill="none" stroke="#22D3EE" stroke-width="2" marker-end="url(#architecture-arrow-sync)"/>
+      <text x="718" y="42" fill="#38BDF8">SYNC CALL</text>
+      <path d="M812 38 H841" fill="none" stroke="#818CF8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#architecture-arrow-async)"/>
+      <text x="850" y="42" fill="#A5B4FC">ASYNC EVENT</text>
+    </g>
+
+    <path d="M222 212 H258" fill="none" stroke="#818CF8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#architecture-arrow-async)"/>
+    <path d="M452 212 H488" fill="none" stroke="#818CF8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#architecture-arrow-async)"/>
+    <path d="M682 212 H718" fill="none" stroke="#818CF8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#architecture-arrow-async)"/>
+    <g fill="#0B1120" stroke="#3730A3" stroke-width="1">
+      <rect x="183" y="134" width="114" height="18" rx="9"/>
+      <rect x="414" y="134" width="112" height="18" rx="9"/>
+      <rect x="641" y="134" width="118" height="18" rx="9"/>
+    </g>
+    <g fill="#A5B4FC" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600" text-anchor="middle">
+      <text x="240" y="146">ASYNC · EVENT</text>
+      <text x="470" y="146">ASYNC · STREAM</text>
+      <text x="700" y="146">ASYNC · OUTPUT</text>
+    </g>
+
+    <path d="M584 264 V294 H745 V316" fill="none" stroke="#22D3EE" stroke-width="2" marker-end="url(#architecture-arrow-sync)"/>
+    <path d="M815 264 V316" fill="none" stroke="#22D3EE" stroke-width="2" marker-end="url(#architecture-arrow-sync)"/>
+    <g>
+      <rect x="598" y="270" width="82" height="18" rx="9" fill="#0B1120" stroke="#155E75"/>
+      <text x="639" y="282" fill="#67E8F9" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600" text-anchor="middle">SYNC · MCP</text>
+      <rect x="823" y="273" width="82" height="18" rx="9" fill="#0B1120" stroke="#155E75"/>
+      <text x="864" y="285" fill="#67E8F9" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600" text-anchor="middle">SYNC · HTTPS</text>
+    </g>
+
+    <g>
+      <rect x="28" y="160" width="194" height="104" rx="10" fill="#0E1624" stroke="#10B981" stroke-width="1.5"/>
+      <path d="M48 180 L57 183 V190 C57 196 53 200 48 203 C43 200 39 196 39 190 V183 Z" fill="none" stroke="#34D399" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M44 190 L47 193 L52 187" fill="none" stroke="#34D399" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="66" y="190" fill="#F8FAFC" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700">Ingress guardrail</text>
+      <text x="42" y="238" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-size="10">Validate + authenticate</text>
+    </g>
+    <g>
+      <rect x="258" y="160" width="194" height="104" rx="10" fill="#0E1624" stroke="#818CF8" stroke-width="1.5"/>
+      <path d="M278 181 C278 178 282 176 287 176 C292 176 296 178 296 181 C296 184 292 186 287 186 C282 186 278 184 278 181 Z" fill="none" stroke="#A5B4FC" stroke-width="1.4"/>
+      <path d="M278 181 V194 C278 197 282 199 287 199 C292 199 296 197 296 194 V181 M278 187 C278 190 282 192 287 192 C292 192 296 190 296 187" fill="none" stroke="#A5B4FC" stroke-width="1.4"/>
+      <text x="305" y="190" fill="#F8FAFC" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700">Kafka backbone</text>
+      <text x="272" y="238" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-size="10">Durable event log</text>
+    </g>
+    <g>
+      <rect x="488" y="160" width="194" height="104" rx="10" fill="#0E1624" stroke="#38BDF8" stroke-width="1.5"/>
+      <circle cx="501" cy="181" r="2.5" fill="#67E8F9"/>
+      <circle cx="513" cy="176" r="2.5" fill="#67E8F9"/>
+      <circle cx="513" cy="188" r="2.5" fill="#67E8F9"/>
+      <circle cx="525" cy="181" r="2.5" fill="#67E8F9"/>
+      <path d="M503 180 L511 177 M503 182 L511 187 M516 177 L523 180 M516 187 L523 182" fill="none" stroke="#67E8F9" stroke-width="1.2"/>
+      <text x="535" y="190" fill="#F8FAFC" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700">Stateless agents</text>
+      <text x="502" y="238" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-size="10">MCP tools · stateless workers</text>
+    </g>
+    <g>
+      <rect x="718" y="160" width="194" height="104" rx="10" fill="#0E1624" stroke="#818CF8" stroke-width="1.5"/>
+      <path d="M744 175 L736 187 H742 L739 198 L750 184 H744 Z" fill="none" stroke="#A5B4FC" stroke-width="1.5" stroke-linejoin="round"/>
+      <text x="758" y="190" fill="#F8FAFC" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700">Flink coordinator</text>
+      <text x="732" y="238" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-size="10">Windowing · routing · state</text>
+    </g>
+    <g>
+      <rect x="718" y="316" width="194" height="92" rx="10" fill="#0E1624" stroke="#10B981" stroke-width="1.5"/>
+      <path d="M738 336 H750 V352 H738 Z M736 336 L744 331 L752 336 M742 341 V347 M746 341 V347" fill="none" stroke="#34D399" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="762" y="345" fill="#F8FAFC" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700">ERP gateway</text>
+      <text x="732" y="383" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-size="10">Policy-enforced API access</text>
+    </g>
+  </g>
+  <rect x="0.5" y="0.5" width="959" height="439" rx="14" fill="none" stroke="#1E293B"/>
+</svg>

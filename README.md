@@ -16,7 +16,7 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:4321/my-astro-blog/](http://localhost:4321/my-astro-blog/). The development server watches for changes and rebuilds the site automatically.
+Open [http://localhost:4321/](http://localhost:4321/). The development server watches for changes and rebuilds the site automatically.
 
 ## Write a blog post
 
@@ -49,13 +49,13 @@ Preview the production build locally:
 npm run preview
 ```
 
-The site uses `/my-astro-blog/` as its base path for GitHub Pages, so local URLs include that path too.
+The site uses `/` as its base path because it is deployed to the GitHub Pages user site.
 
 ## Deployment
 
 The workflow in `.github/workflows/deploy.yml` builds and deploys the site to GitHub Pages when changes are pushed to `main`. In the repository's **Settings → Pages**, set the build and deployment source to **GitHub Actions**.
 
-The published site is [vinap.github.io/my-astro-blog](https://vinap.github.io/my-astro-blog/).
+The published site is [vinayak-manjare.github.io](https://vinayak-manjare.github.io/).
 
 ## Project structure
 

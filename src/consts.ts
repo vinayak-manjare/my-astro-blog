@@ -38,6 +38,10 @@ export const BLOG_TOPICS: {
 		postIds: [
 			'automating-deployment-github-actions',
 			'building-ai-gateway-for-production',
+			'distributed-caching-resilience-sagas',
+			'event-driven-stream-processing-kafka-flink-cqrs',
+			'java-interview-algorithm-patterns',
+			'kafka-production-patterns',
 			'llms-are-not-just-an-inference-layer',
 			'local-llm-observability-stack',
 			's3-vectors-iam-whack-a-mole',
@@ -52,6 +56,8 @@ export const BLOG_TOPICS: {
 		postIds: [
 			'14-the-pivot-why-ai',
 			'15-the-agentic-manifesto',
+			'choosing-ai-agent-architectures',
+			'enterprise-multi-agent-architecture-mcp-kafka-flink',
 			'from-rag-to-context-engineering-pdf-tables',
 			'open-web-is-dying-quietly',
 			'silent-cpu-killer-local-ai-agents',

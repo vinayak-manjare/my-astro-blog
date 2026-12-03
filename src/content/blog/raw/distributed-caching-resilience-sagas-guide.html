@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Distributed Systems Architecture: Caching, Resilience & Kafka Sagas</title>
+<style>
+  :root {
+    --bg-main: #1b1b1d;
+    --bg-sidebar: #2b2321;
+    --bg-sidebar-accent: #a64b35;
+    --bg-card: #262629;
+    --bg-card-hover: #2f2f34;
+    --bg-code: #0d1117;
+    --border-subtle: #38383d;
+    --text-primary: #f2f2f3;
+    --text-secondary: #b5b5bd;
+    --text-muted: #84848e;
+    --accent-coral: #e0634c;
+    --accent-gold: #e5a93c;
+    --accent-teal: #3fb998;
+    --accent-blue: #58a6ff;
+    --accent-purple: #bc8cff;
+    --accent-red: #f85149;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    line-height: 1.65;
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* Left Navigation Sidebar (Inspired by Refactoring.Guru layout) */
+  .sidebar {
+    width: 280px;
+    background: linear-gradient(180deg, #322421 0%, #231d1c 100%);
+    border-right: 1px solid #3c2f2c;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    overflow-y: auto;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .brand-header {
+    padding: 24px 20px;
+    text-align: center;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    background: rgba(0,0,0,0.18);
+  }
+
+  .brand-badge {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 12px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--accent-coral), #b83b27);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(224, 99, 76, 0.35);
+  }
+
+  .brand-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: #fff;
+    text-transform: uppercase;
+  }
+
+  .brand-sub {
+    font-size: 0.75rem;
+    color: #d4a59a;
+    letter-spacing: 0.8px;
+    margin-top: 2px;
+  }
+
+  .nav-section {
+    padding: 16px 0;
+  }
+
+  .nav-group-title {
+    padding: 8px 22px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: #c79488;
+  }
+
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 22px;
+    color: #e6d7d3;
+    text-decoration: none;
+    font-size: 0.88rem;
+    border-left: 3px solid transparent;
+    transition: all 0.18s ease;
+  }
+
+  .nav-link:hover, .nav-link.active {
+    background: rgba(224, 99, 76, 0.18);
+    color: #ffffff;
+    border-left-color: var(--accent-coral);
+  }
+
+  .nav-link .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-coral);
+    opacity: 0.75;
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 18px 20px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .btn-download {
+    width: 100%;
+    padding: 11px 14px;
+    background: linear-gradient(135deg, var(--accent-coral), #c94a34);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(224, 99, 76, 0.3);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .btn-download:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(224, 99, 76, 0.45);
+  }
+
+  /* Main Content Area */
+  .main-wrapper {
+    margin-left: 280px;
+    flex: 1;
+    padding: 36px 48px 80px;
+    max-width: 1360px;
+  }
+
+  .top-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .breadcrumb {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .breadcrumb span {
+    color: var(--accent-coral);
+    font-weight: 600;
+  }
+
+  .hero-header {
+    margin-bottom: 36px;
+  }
+
+  .hero-header h1 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 12px;
+    color: #ffffff;
+  }
+
+  .hero-header p {
+    font-size: 1.08rem;
+    color: var(--text-secondary);
+    max-width: 880px;
+  }
+
+  /* Pattern Catalog Grid (Inspired by Reference Screenshot) */
+  .catalog-section {
+    margin-bottom: 52px;
+  }
+
+  .section-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 1.65rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: #fff;
+    padding-top: 16px;
+  }
+
+  .section-heading .pill {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: rgba(224, 99, 76, 0.16);
+    color: var(--accent-coral);
+    border: 1px solid rgba(224, 99, 76, 0.35);
+  }
+
+  .section-lead {
+    color: var(--text-secondary);
+    margin-bottom: 24px;
+    font-size: 0.98rem;
+  }
+
+  .pattern-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 20px;
+    margin-bottom: 32px;
+  }
+
+  .pattern-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 22px;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .pattern-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent-coral);
+    background-color: var(--bg-card-hover);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 14px;
+  }
+
+  .card-icon {
+    width: 76px;
+    height: 64px;
+    flex-shrink: 0;
+    background: #1d1d20;
+    border-radius: 8px;
+    border: 1px solid #333338;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+  }
+
+  .card-title {
+    font-size: 1.18rem;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .card-tag {
+    font-size: 0.72rem;
+    color: var(--accent-coral);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+
+  .card-desc {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    line-height: 1.55;
+  }
+
+  /* Detailed Deep-Dive Blocks */
+  .deep-dive-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 28px;
+  }
+
+  .deep-dive-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .deep-dive-header h3 {
+    font-size: 1.35rem;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .infographic-box {
+    background: #17171a;
+    border: 1px solid #323238;
+    border-radius: 10px;
+    padding: 20px;
+    margin: 20px 0;
+    overflow-x: auto;
+  }
+
+  .infographic-caption {
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-top: 10px;
+    font-style: italic;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin: 16px 0;
+  }
+
+  .info-box {
+    background: #1f1f23;
+    border-left: 4px solid var(--accent-coral);
+    padding: 16px 18px;
+    border-radius: 0 8px 8px 0;
+  }
+
+  .info-box.teal { border-left-color: var(--accent-teal); }
+  .info-box.gold { border-left-color: var(--accent-gold); }
+  .info-box.blue { border-left-color: var(--accent-blue); }
+
+  .info-box h4 {
+    font-size: 0.98rem;
+    margin-bottom: 6px;
+    color: #fff;
+  }
+
+  .info-box p, .info-box li {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+
+  ul.styled-list {
+    padding-left: 20px;
+    margin: 10px 0;
+  }
+
+  ul.styled-list li {
+    margin-bottom: 8px;
+    color: var(--text-secondary);
+  }
+
+  ul.styled-list li strong {
+    color: #fff;
+  }
+
+  /* Tables */
+  .table-wrap {
+    overflow-x: auto;
+    margin: 18px 0;
+    border-radius: 8px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    background: #1e1e22;
+  }
+
+  th {
+    background: #2b2b31;
+    color: #fff;
+    text-align: left;
+    padding: 12px 16px;
+    font-weight: 700;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #2e2e34;
+    color: var(--text-secondary);
+    vertical-align: top;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  td strong {
+    color: #fff;
+  }
+
+  /* GitHub-Style Code Blocks */
+  .git-code-container {
+    background: var(--bg-code);
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    margin: 20px 0;
+    overflow: hidden;
+    font-family: "JetBrains Mono", "Fira Code", Consolas, Monaco, "Courier New", monospace;
+  }
+
+  .git-code-header {
+    background: #161b22;
+    border-bottom: 1px solid #30363d;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: #8b949e;
+  }
+
+  .git-file-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .git-dots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .git-dots span {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .git-dots span:nth-child(1) { background: #ff5f56; }
+  .git-dots span:nth-child(2) { background: #ffbd2e; }
+  .git-dots span:nth-child(3) { background: #27c93f; }
+
+  .git-file-badge {
+    background: #21262d;
+    color: #c9d1d9;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid #30363d;
+    font-weight: 600;
+  }
+
+  .copy-btn {
+    background: #21262d;
+    color: #c9d1d9;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .copy-btn:hover {
+    background: #30363d;
+    color: #fff;
+  }
+
+  pre {
+    margin: 0;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: #e6edf3;
+    tab-size: 4;
+  }
+
+  /* Syntax Highlighting Classes */
+  .kw { color: #ff7b72; font-weight: 600; }
+  .ann { color: #d2a8ff; }
+  .type { color: #79c0ff; }
+  .str { color: #a5d6ff; }
+  .num { color: #79c0ff; }
+  .com { color: #8b949e; font-style: italic; }
+  .prop { color: #7ee787; }
+  .val { color: #a5d6ff; }
+
+  @media (max-width: 960px) {
+    .sidebar {
+      position: static;
+      width: 100%;
+      height: auto;
+    }
+    body {
+      flex-direction: column;
+    }
+    .main-wrapper {
+      margin-left: 0;
+      padding: 24px 20px 60px;
+    }
+    .two-col {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- LEFT SIDEBAR NAVIGATION -->
+  <aside class="sidebar">
+    <div class="brand-header">
+      <div class="brand-badge">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+          <rect x="2" y="3" width="20" height="6" rx="2"/>
+          <rect x="2" y="15" width="20" height="6" rx="2"/>
+          <path d="M6 9v6M18 9v6M12 9v6"/>
+        </svg>
+      </div>
+      <div class="brand-title">Systems Guru</div>
+      <div class="brand-sub">Distributed Architecture Catalog</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-group-title">1. Distributed Caching</div>
+      <a href="#caching-overview" class="nav-link"><span class="dot"></span>Core Mechanics & Hashing</a>
+      <a href="#caching-strategies" class="nav-link"><span class="dot"></span>Read / Write Strategies</a>
+      <a href="#caching-eviction" class="nav-link"><span class="dot"></span>Eviction & Failure Modes</a>
+
+      <div class="nav-group-title">2. Resilience & Failure Modes</div>
+      <a href="#circuit-breaker" class="nav-link"><span class="dot"></span>Circuit Breakers</a>
+      <a href="#bulkheads" class="nav-link"><span class="dot"></span>Bulkhead Isolation</a>
+      <a href="#rate-limiting" class="nav-link"><span class="dot"></span>Rate Limiting Algorithms</a>
+      <a href="#backpressure" class="nav-link"><span class="dot"></span>End-to-End Backpressure</a>
+      <a href="#distributed-sagas" class="nav-link"><span class="dot"></span>Distributed Sagas</a>
+
+      <div class="nav-group-title">3. Spring Boot Reference</div>
+      <a href="#spring-architecture" class="nav-link"><span class="dot"></span>End-to-End Architecture</a>
+      <a href="#spring-code" class="nav-link"><span class="dot"></span>Resilience4j & Kafka Code</a>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="btn-download" onclick="downloadPage()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Download Standalone HTML
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="main-wrapper">
+    <div class="top-banner">
+      <div class="breadcrumb">Architecture Catalog / <span>Distributed Caching, Resilience & Sagas</span></div>
+      <button class="btn-download" style="width:auto; padding: 8px 16px;" onclick="downloadPage()">
+        ⬇ Save HTML Guide
+      </button>
+    </div>
+
+    <header class="hero-header">
+      <h1>Distributed Caching & Resilience Patterns</h1>
+      <p>
+        A visual, production-grade architectural reference covering horizontal memory pooling, consistent hashing,
+        blast-radius containment (Circuit Breakers, Bulkheads, Rate Limiters, Backpressure), distributed Sagas, and a complete
+        Java 21 + Spring Boot + Resilience4j + Apache Kafka implementation.
+      </p>
+    </header>
+
+    <!-- VISUAL PATTERN CATALOG GRID (Refactoring.Guru Style) -->
+    <section class="catalog-section">
+      <div class="section-heading">
+        Visual Pattern Catalog <span class="pill">Quick Index</span>
+      </div>
+      <p class="section-lead">Click any architectural building block below to jump directly to its infographic, mechanics, and implementation details.</p>
+
+      <div class="pattern-grid">
+        <!-- Card 1: Distributed Caching -->
+        <a href="#caching-overview" class="pattern-card">
+          <div class="card-top">
+            <div class="card-icon">
+              <svg width="58" height="46" viewBox="0 0 64 48">
+                <circle cx="32" cy="24" r="17" fill="none" stroke="#e0634c" stroke-width="2.5" stroke-dasharray="6 3"/>
+                <rect x="26" y="3" width="12" height="8" rx="2" fill="#e0634c"/>
+                <rect x="46" y="20" width="12" height="8" rx="2" fill="#e5a93c"/>
+                <rect x="26" y="37" width="12" height="8" rx="2" fill="#3fb998"/>
+                <rect x="6" y="20" width="12" height="8" rx="2" fill="#58a6ff"/>
+              </svg>
+            </div>
+            <div>
+              <div class="card-tag">Data Layer</div>
+              <div class="card-title">Distributed Cache</div>
+            </div>
+          </div>
+          <div class="card-desc">Pools RAM across multiple networked nodes using Consistent Hashing and replication for sub-millisecond reads and horizontal scale.</div>
+        </a>
+
+        <!-- Card 2: Circuit Breaker -->
+        <a href="#circuit-breaker" class="pattern-card">
+          <div class="card-top">
+            <div class="card-icon">
+              <svg width="58" height="46" viewBox="0 0 64 48">
+                <line x1="6" y1="26" x2="22" y2="26" stroke="#3fb998" stroke-width="3"/>
+                <line x1="42" y1="26" x2="58" y2="26" stroke="#f85149" stroke-width="3"/>
+                <line x1="22" y1="26" x2="39" y2="12" stroke="#e5a93c" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="22" cy="26" r="3.5" fill="#fff"/>
+                <circle cx="42" cy="26" r="3.5" fill="#f85149"/>
+              </svg>
+            </div>
+            <div>
+              <div class="card-tag">Fault Containment</div>
+              <div class="card-title">Circuit Breaker</div>
+            </div>
+          </div>
+          <div class="card-desc">Monitors downstream failure rates across Closed, Open, and Half-Open states to fail fast and prevent cascading thread exhaustion.</div>
+        </a>
+
+        <!-- Card 3: Bulkhead -->
+        <a href="#bulkheads" class="pattern-card">
+          <div class="card-top">
+            <div class="card-icon">
+              <svg width="58" height="46" viewBox="0 0 64 48">
+                <rect x="6" y="8" width="52" height="32" rx="4" fill="none" stroke="#84848e" stroke-width="2"/>
+                <line x1="24" y1="8" x2="24" y2="40" stroke="#e0634c" stroke-width="3"/>
+                <line x1="42" y1="8" x2="42" y2="40" stroke="#e0634c" stroke-width="3"/>
+                <rect x="9" y="22" width="12" height="15" fill="#f85149" opacity="0.8"/>
+                <rect x="27" y="28" width="12" height="9" fill="#3fb998" opacity="0.8"/>
+                <rect x="45" y="26" width="10" height="11" fill="#3fb998" opacity="0.8"/>
+              </svg>
+            </div>
+            <div>
+              <div class="card-tag">Resource Isolation</div>
+              <div class="card-title">Bulkhead Pattern</div>
+            </div>
+          </div>
+          <div class="card-desc">Partitions thread pools and semaphores into watertight compartments so a stalled dependency cannot sink the entire host service.</div>
+        </a>
+
+        <!-- Card 4: Rate Limiting -->
+        <a href="#rate-limiting" class="pattern-card">
+          <div class="card-top">
+            <div class="card-icon">
+              <svg width="58" height="46" viewBox="0 0 64 48">
+                <path d="M18 10 H46 V32 A6 6 0 0 1 40 38 H24 A6 6 0 0 1 18 32 Z" fill="none" stroke="#58a6ff" stroke-width="2.5"/>
+                <circle cx="26" cy="28" r="3" fill="#e5a93c"/>
+                <circle cx="34" cy="28" r="3" fill="#e5a93c"/>
+                <circle cx="30" cy="20" r="3" fill="#e5a93c"/>
+                <line x1="32" y1="38" x2="32" y2="45" stroke="#3fb998" stroke-width="2.5" stroke-dasharray="2 2"/>
+              </svg>
+            </div>
+            <div>
+              <div class="card-tag">Traffic Shaping</div>
+              <div class="card-title">Rate Limiting</div>
+            </div>
+          </div>
+          <div class="card-desc">Enforces ingress quotas via Token Bucket and Sliding Window algorithms to absorb safe bursts while shedding excess load (`429`).</div>
+        </a>
+
+        <!-- Card 5: Backpressure -->
+        <a href="#backpressure" class="pattern-card">
+          <div class="card-top">
+            <div class="card-icon">
+              <svg width="58" height="46" viewBox="0 0 64 48">
+                <rect x="8" y="16" width="14" height="16" rx="2" fill="#58a6ff"/>
+                <rect x="42" y="16" width="14" height="16" rx="2" fill="#e0634c"/>
+                <path d="M24 21 H39 M35 17 L39 21 L35 25" stroke="#3fb998" stroke-width="2" fill="none"/>
+                <path d="M40 29 H25 M29 25 L25 29 L29 33" stroke="#e5a93c" stroke-width="2" fill="none"/>
+              </svg>
+            </div>
+            <div>
+              <div class="card-tag">Flow Control</div>
+              <div class="card-title">Backpressure</div>
+            </div>
+          </div>
+          <div class="card-desc">Signals slow downstream consumers upstream via pull-based demand (`request(n)`) and bounded queues to prevent OOM crashes.</div>
+        </a>
+
+        <!-- Card 6: Distributed Sagas -->
+        <a href="#distributed-sagas" class="pattern-card">
+          <div class="card-top">
+            <div class="card-icon">
+              <svg width="58" height="46" viewBox="0 0 64 48">
+                <rect x="24" y="5" width="16" height="10" rx="2" fill="#e0634c"/>
+                <rect x="6" y="33" width="14" height="10" rx="2" fill="#3fb998"/>
+                <rect x="25" y="33" width="14" height="10" rx="2" fill="#3fb998"/>
+                <rect x="44" y="33" width="14" height="10" rx="2" fill="#e5a93c"/>
+                <path d="M32 15 L13 33 M32 15 L32 33 M32 15 L51 33" stroke="#b5b5bd" stroke-width="1.8"/>
+              </svg>
+            </div>
+            <div>
+              <div class="card-tag">Eventual Consistency</div>
+              <div class="card-title">Distributed Sagas</div>
+            </div>
+          </div>
+          <div class="card-desc">Replaces blocking 2PC locks with local ACID transactions paired with compensating rollback actions across microservices.</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PART 1: DISTRIBUTED CACHING                               -->
+    <!-- ========================================================= -->
+    <section id="caching-overview" class="catalog-section">
+      <div class="section-heading">
+        1. Distributed Caching Architecture <span class="pill">Memory & Scale</span>
+      </div>
+      <p class="section-lead">
+        Distributed caching pools RAM across multiple networked servers into a single logical address space—delivering sub-millisecond reads,
+        shared state across stateless microservices, and database load shielding.
+      </p>
+
+      <!-- Infographic: Consistent Hashing & Replication -->
+      <div class="deep-dive-card">
+        <div class="deep-dive-header">
+          <h3>Core Mechanics: Consistent Hashing Ring & Primary-Replica Sharding</h3>
+          <span class="card-tag">O(log N) Key Lookup</span>
+        </div>
+
+        <p style="color: var(--text-secondary); margin-bottom: 14px;">
+          Naive modulo hashing (<code>hash(key) % N</code>) causes a catastrophic cache miss storm whenever a node is added or removed because almost every key remaps to a new node.
+          <strong>Consistent Hashing</strong> maps both cache nodes (including virtual nodes/vnodes) and keys onto a 32-bit hash ring (<code>0</code> to <code>2³² - 1</code>). Each key is assigned clockwise to the next node on the ring. Adding or removing a node only remaps <code>1/N</code> of the keys.
+        </p>
+
+        <div class="infographic-box">
+          <svg viewBox="0 0 880 310" width="100%" style="max-width: 880px; display: block; margin: 0 auto;">
+            <!-- Background Grid -->
+            <rect width="880" height="310" rx="8" fill="#141417"/>
+            
+            <!-- Left: Consistent Hash Ring -->
+            <text x="210" y="28" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle">A. Consistent Hash Ring (Virtual Nodes)</text>
+            <circle cx="210" cy="165" r="95" fill="none" stroke="#3c3c44" stroke-width="4"/>
+            <circle cx="210" cy="165" r="95" fill="none" stroke="#e0634c" stroke-width="4" stroke-dasharray="65 530" stroke-dashoffset="0"/>
+            
+            <!-- Nodes on Ring -->
+            <circle cx="210" cy="70" r="14" fill="#e0634c"/>
+            <text x="210" y="74" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">N1</text>
+            <text x="210" y="48" fill="#e0634c" font-size="11" text-anchor="middle">Node A (Primary)</text>
+
+            <circle cx="305" cy="165" r="14" fill="#e5a93c"/>
+            <text x="305" y="169" fill="#111" font-size="11" font-weight="bold" text-anchor="middle">N2</text>
+            <text x="358" y="169" fill="#e5a93c" font-size="11" text-anchor="middle">Node B</text>
+
+            <circle cx="210" cy="260" r="14" fill="#3fb998"/>
+            <text x="210" y="264" fill="#111" font-size="11" font-weight="bold" text-anchor="middle">N3</text>
+            <text x="210" y="290" fill="#3fb998" font-size="11" text-anchor="middle">Node C</text>
+
+            <circle cx="115" cy="165" r="14" fill="#58a6ff"/>
+            <text x="115" y="169" fill="#111" font-size="11" font-weight="bold" text-anchor="middle">N1'</text>
+            <text x="64" y="169" fill="#58a6ff" font-size="11" text-anchor="middle">Node A (VNode)</text>
+
+            <!-- Key on Ring -->
+            <polygon points="274,94 282,102 274,110 266,102" fill="#ffffff"/>
+            <text x="328" y="96" fill="#ffffff" font-size="11" font-weight="bold">Key: "user:402"</text>
+            <text x="328" y="111" fill="#84848e" font-size="10">Walks clockwise → N2</text>
+
+            <!-- Divider -->
+            <line x1="435" y1="25" x2="435" y2="285" stroke="#2c2c32" stroke-width="2" stroke-dasharray="4 4"/>
+
+            <!-- Right: Replication & Failover -->
+            <text x="655" y="28" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle">B. Asynchronous Primary-Replica Failover</text>
+
+            <!-- App Server -->
+            <rect x="465" y="135" width="110" height="54" rx="8" fill="#262629" stroke="#58a6ff" stroke-width="2"/>
+            <text x="520" y="159" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">App Service</text>
+            <text x="520" y="175" fill="#84848e" font-size="10" text-anchor="middle">Cluster-Aware Client</text>
+
+            <!-- Primary Node -->
+            <rect x="655" y="65" width="180" height="64" rx="8" fill="#262629" stroke="#e0634c" stroke-width="2"/>
+            <text x="745" y="90" fill="#e0634c" font-size="12" font-weight="bold" text-anchor="middle">Shard 1 — Primary (RAM)</text>
+            <text x="745" y="108" fill="#b5b5bd" font-size="10" text-anchor="middle">Handles Reads &amp; Writes (&lt;1ms)</text>
+
+            <!-- Replica Node -->
+            <rect x="655" y="195" width="180" height="64" rx="8" fill="#262629" stroke="#3fb998" stroke-width="2"/>
+            <text x="745" y="220" fill="#3fb998" font-size="12" font-weight="bold" text-anchor="middle">Shard 1 — Replica (Standby)</text>
+            <text x="745" y="238" fill="#b5b5bd" font-size="10" text-anchor="middle">Promoted on Primary Heartbeat Loss</text>
+
+            <!-- Arrows -->
+            <path d="M575 150 L650 105" stroke="#58a6ff" stroke-width="2" fill="none"/>
+            <text x="605" y="116" fill="#58a6ff" font-size="10">GET/SET</text>
+
+            <path d="M745 129 L745 190" stroke="#e5a93c" stroke-width="2" stroke-dasharray="4 3" fill="none"/>
+            <text x="795" y="164" fill="#e5a93c" font-size="10">Async Replication</text>
+          </svg>
+          <div class="infographic-caption">Figure 1: Consistent Hashing minimizes key movement during cluster resizing, while Primary-Replica pairs preserve availability across node crashes.</div>
+        </div>
+
+        <div class="two-col">
+          <div class="info-box">
+            <h4>Why Virtual Nodes (VNodes) Matter</h4>
+            <p>With few physical servers, random hash placement creates uneven data distribution (hotspots). Assigning 100–256 virtual positions per physical server guarantees balanced memory utilization and smooth load redistribution when a node fails.</p>
+          </div>
+          <div class="info-box teal">
+            <h4>Industry Tooling Landscape</h4>
+            <p><strong>Redis / Valkey:</strong> Rich data structures, Lua scripting, Redis Cluster (16,384 hash slots).<br/>
+               <strong>Memcached:</strong> Multi-threaded, ultra-lightweight key-value slab allocator.<br/>
+               <strong>Hazelcast / Apache Ignite:</strong> Embedded or client-server JVM data grids with partition-local compute.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Read/Write Caching Strategies -->
+      <div id="caching-strategies" class="deep-dive-card">
+        <div class="deep-dive-header">
+          <h3>Read & Write Caching Patterns</h3>
+          <span class="card-tag">Consistency vs. Latency</span>
+        </div>
+
+        <!-- Infographic: 4 Caching Strategies -->
+        <div class="infographic-box">
+          <svg viewBox="0 0 880 230" width="100%" style="max-width: 880px; display: block; margin: 0 auto;">
+            <rect width="880" height="230" rx="8" fill="#141417"/>
+            
+            <!-- 1. Cache-Aside -->
+            <rect x="16" y="18" width="200" height="194" rx="8" fill="#1f1f24" stroke="#38383d"/>
+            <text x="116" y="42" fill="#e0634c" font-size="12" font-weight="bold" text-anchor="middle">1. Cache-Aside (Lazy)</text>
+            <rect x="66" y="58" width="100" height="28" rx="4" fill="#2c2c34" stroke="#58a6ff"/>
+            <text x="116" y="76" fill="#fff" font-size="11" text-anchor="middle">Application</text>
+            <rect x="26" y="156" width="76" height="28" rx="4" fill="#2c2c34" stroke="#e0634c"/>
+            <text x="64" y="174" fill="#fff" font-size="10" text-anchor="middle">Cache</text>
+            <rect x="128" y="156" width="76" height="28" rx="4" fill="#2c2c34" stroke="#3fb998"/>
+            <text x="166" y="174" fill="#fff" font-size="10" text-anchor="middle">Database</text>
+            <path d="M90 86 L64 152" stroke="#e0634c" stroke-width="1.8"/>
+            <text x="54" y="122" fill="#e0634c" font-size="9">1.Miss/Set</text>
+            <path d="M140 86 L166 152" stroke="#3fb998" stroke-width="1.8"/>
+            <text x="174" y="122" fill="#3fb998" font-size="9">2.Query</text>
+
+            <!-- 2. Read-Through -->
+            <rect x="232" y="18" width="200" height="194" rx="8" fill="#1f1f24" stroke="#38383d"/>
+            <text x="332" y="42" fill="#58a6ff" font-size="12" font-weight="bold" text-anchor="middle">2. Read-Through</text>
+            <rect x="282" y="54" width="100" height="26" rx="4" fill="#2c2c34" stroke="#58a6ff"/>
+            <text x="332" y="71" fill="#fff" font-size="11" text-anchor="middle">Application</text>
+            <rect x="282" y="110" width="100" height="26" rx="4" fill="#2c2c34" stroke="#e0634c"/>
+            <text x="332" y="127" fill="#fff" font-size="11" text-anchor="middle">Cache Provider</text>
+            <rect x="282" y="168" width="100" height="26" rx="4" fill="#2c2c34" stroke="#3fb998"/>
+            <text x="332" y="185" fill="#fff" font-size="11" text-anchor="middle">Database</text>
+            <path d="M332 80 L332 108" stroke="#58a6ff" stroke-width="1.8"/>
+            <path d="M332 136 L332 166" stroke="#3fb998" stroke-width="1.8" stroke-dasharray="3 2"/>
+            <text x="372" y="155" fill="#84848e" font-size="9">Auto-loads</text>
+
+            <!-- 3. Write-Through -->
+            <rect x="448" y="18" width="200" height="194" rx="8" fill="#1f1f24" stroke="#38383d"/>
+            <text x="548" y="42" fill="#3fb998" font-size="12" font-weight="bold" text-anchor="middle">3. Write-Through</text>
+            <rect x="498" y="54" width="100" height="26" rx="4" fill="#2c2c34" stroke="#58a6ff"/>
+            <text x="548" y="71" fill="#fff" font-size="11" text-anchor="middle">Application</text>
+            <rect x="498" y="110" width="100" height="26" rx="4" fill="#2c2c34" stroke="#e0634c"/>
+            <text x="548" y="127" fill="#fff" font-size="11" text-anchor="middle">Cache (Sync)</text>
+            <rect x="498" y="168" width="100" height="26" rx="4" fill="#2c2c34" stroke="#3fb998"/>
+            <text x="548" y="185" fill="#fff" font-size="11" text-anchor="middle">Database (Sync)</text>
+            <path d="M548 80 L548 108" stroke="#3fb998" stroke-width="2"/>
+            <path d="M548 136 L548 166" stroke="#3fb998" stroke-width="2"/>
+            <text x="588" y="155" fill="#3fb998" font-size="9">2PC / Sync</text>
+
+            <!-- 4. Write-Behind -->
+            <rect x="664" y="18" width="200" height="194" rx="8" fill="#1f1f24" stroke="#38383d"/>
+            <text x="764" y="42" fill="#e5a93c" font-size="12" font-weight="bold" text-anchor="middle">4. Write-Behind</text>
+            <rect x="714" y="54" width="100" height="26" rx="4" fill="#2c2c34" stroke="#58a6ff"/>
+            <text x="764" y="71" fill="#fff" font-size="11" text-anchor="middle">Application</text>
+            <rect x="714" y="110" width="100" height="26" rx="4" fill="#2c2c34" stroke="#e5a93c"/>
+            <text x="764" y="127" fill="#fff" font-size="11" text-anchor="middle">Cache + Queue</text>
+            <rect x="714" y="168" width="100" height="26" rx="4" fill="#2c2c34" stroke="#3fb998"/>
+            <text x="764" y="185" fill="#fff" font-size="11" text-anchor="middle">Database</text>
+            <path d="M764 80 L764 108" stroke="#e5a93c" stroke-width="2"/>
+            <path d="M764 136 L764 166" stroke="#e5a93c" stroke-width="1.8" stroke-dasharray="4 3"/>
+            <text x="805" y="155" fill="#e5a93c" font-size="9">Async Batch</text>
+          </svg>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Strategy</th>
+                <th>Execution Flow</th>
+                <th>Strengths &amp; Trade-offs</th>
+                <th>Ideal Use Case</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Cache-Aside (Lazy Loading)</strong></td>
+                <td>App checks cache. On miss, app queries DB, populates cache, and returns response.</td>
+                <td>Only requested data is cached; resilient to cache node loss. First request incurs cache-miss latency.</td>
+                <td>Read-heavy user profiles, product catalogs, general microservices.</td>
+              </tr>
+              <tr>
+                <td><strong>Read-Through</strong></td>
+                <td>App treats cache as primary data source; cache plugin fetches from DB on miss.</td>
+                <td>Keeps data-access logic out of application code; requires cache loader integration.</td>
+                <td>ORM second-level caches, Hazelcast `MapLoader` pipelines.</td>
+              </tr>
+              <tr>
+                <td><strong>Write-Through</strong></td>
+                <td>App writes to cache, which synchronously writes to DB before returning ACK.</td>
+                <td>Zero stale data on read; higher write latency because two writes must succeed.</td>
+                <td>Financial balances, configuration flags read immediately after update.</td>
+              </tr>
+              <tr>
+                <td><strong>Write-Back (Write-Behind)</strong></td>
+                <td>App writes to cache and returns immediately; cache flushes batched writes to DB asynchronously.</td>
+                <td>Extreme write throughput and coalescing; risks data loss if cache node crashes before flush.</td>
+                <td>High-frequency view counters, telemetry, IoT sensor aggregation.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Eviction & Cache Failure Modes -->
+      <div id="caching-eviction" class="deep-dive-card">
+        <div class="deep-dive-header">
+          <h3>Eviction Policies &amp; Cache Failure Antipatterns</h3>
+          <span class="card-tag">Production Hardening</span>
+        </div>
+
+        <div class="two-col">
+          <div class="info-box blue">
+            <h4>Memory Eviction Policies</h4>
+            <ul class="styled-list">
+              <li><strong>LRU (Least Recently Used):</strong> Evicts keys untouched for the longest duration via doubly-linked list + hash map ($O(1)$).</li>
+              <li><strong>LFU (Least Frequently Used):</strong> Tracks access frequency counters (e.g., TinyLFU) to keep hot items even during one-off scans.</li>
+              <li><strong>TTL (Time-To-Live):</strong> Hard expiration bound ensuring eventual consistency even if invalidation events are missed.</li>
+            </ul>
+          </div>
+          <div class="info-box gold">
+            <h4>Preventing Cache Breakdown Storms</h4>
+            <ul class="styled-list">
+              <li><strong>Cache Stampede (Thundering Herd):</strong> A hot key expires and 10,000 threads hit the DB simultaneously. <em>Fix:</em> Distributed mutex lock (singleflight) or probabilistic early refresh.</li>
+              <li><strong>Cache Penetration:</strong> Queries for non-existent IDs (`id = -999`) bypass cache every time. <em>Fix:</em> Cache `NULL` sentinels with short TTL or front with a <strong>Bloom Filter</strong>.</li>
+              <li><strong>Cache Avalanche:</strong> Bulk keys share identical TTL and expire together. <em>Fix:</em> Add random TTL jitter ($\pm 10\%	ext{–}20\%$).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PART 2: RESILIENCE & FAILURE MODES                        -->
+    <!-- ========================================================= -->
+    <section id="circuit-breaker" class="catalog-section">
+      <div class="section-heading">
+        2. Resilience &amp; Failure Containment <span class="pill">Blast-Radius Control</span>
+      </div>
+      <p class="section-lead">
+        In distributed architectures, dependencies fail and networks stall. Resilience engineering isolates faults so local slowdowns never cascade into global outages.
+      </p>
+
+      <!-- Circuit Breaker -->
+      <div class="deep-dive-card">
+        <div class="deep-dive-header">
+          <h3>2.1 Circuit Breaker State Machine</h3>
+          <span class="card-tag">Fail-Fast Protection</span>
+        </div>
+        <p style="color: var(--text-secondary);">
+          When a downstream payment gateway or microservice hangs, caller threads block waiting for socket timeouts, exhausting the entire web container thread pool.
+          A <strong>Circuit Breaker</strong> tracks recent outcomes in a sliding window and trips open when failure or slow-call thresholds breach limits.
+        </p>
+
+        <div class="infographic-box">
+          <svg viewBox="0 0 880 230" width="100%" style="max-width: 880px; display: block; margin: 0 auto;">
+            <rect width="880" height="230" rx="8" fill="#141417"/>
+            
+            <!-- CLOSED -->
+            <rect x="45" y="75" width="210" height="86" rx="10" fill="#1b2e28" stroke="#3fb998" stroke-width="2.5"/>
+            <text x="150" y="105" fill="#3fb998" font-size="15" font-weight="bold" text-anchor="middle">CLOSED</text>
+            <text x="150" y="126" fill="#d0e8e0" font-size="11" text-anchor="middle">Traffic flows normally</text>
+            <text x="150" y="143" fill="#84848e" font-size="10" text-anchor="middle">Tracks sliding window metrics</text>
+
+            <!-- OPEN -->
+            <rect x="335" y="75" width="210" height="86" rx="10" fill="#331c1e" stroke="#f85149" stroke-width="2.5"/>
+            <text x="440" y="105" fill="#f85149" font-size="15" font-weight="bold" text-anchor="middle">OPEN</text>
+            <text x="440" y="126" fill="#f5d0d0" font-size="11" text-anchor="middle">Fails fast in &lt;1ms (No I/O)</text>
+            <text x="440" y="143" fill="#84848e" font-size="10" text-anchor="middle">Executes fallback immediately</text>
+
+            <!-- HALF-OPEN -->
+            <rect x="625" y="75" width="210" height="86" rx="10" fill="#332b19" stroke="#e5a93c" stroke-width="2.5"/>
+            <text x="730" y="105" fill="#e5a93c" font-size="15" font-weight="bold" text-anchor="middle">HALF-OPEN</text>
+            <text x="730" y="126" fill="#f5e6c4" font-size="11" text-anchor="middle">Permits N trial probe calls</text>
+            <text x="730" y="143" fill="#84848e" font-size="10" text-anchor="middle">Tests downstream recovery</text>
+
+            <!-- Transitions -->
+            <path d="M255 105 L330 105" stroke="#f85149" stroke-width="2.2"/>
+            <polygon points="335,105 326,100 326,110" fill="#f85149"/>
+            <text x="295" y="94" fill="#f85149" font-size="10" font-weight="bold" text-anchor="middle">Fail % &ge; 50%</text>
+
+            <path d="M545 105 L620 105" stroke="#e5a93c" stroke-width="2.2"/>
+            <polygon points="625,105 616,100 616,110" fill="#e5a93c"/>
+            <text x="585" y="94" fill="#e5a93c" font-size="10" font-weight="bold" text-anchor="middle">Wait 15s</text>
+
+            <!-- Half-Open back to Open -->
+            <path d="M625 140 L550 140" stroke="#f85149" stroke-width="2" stroke-dasharray="4 3"/>
+            <polygon points="545,140 554,135 554,145" fill="#f85149"/>
+            <text x="585" y="156" fill="#f85149" font-size="10" text-anchor="middle">Probe Fails</text>
+
+            <!-- Half-Open back to Closed -->
+            <path d="M730 161 C730 212, 150 212, 150 166" stroke="#3fb998" stroke-width="2.2" fill="none"/>
+            <polygon points="150,161 145,170 155,170" fill="#3fb998"/>
+            <text x="440" y="205" fill="#3fb998" font-size="11" font-weight="bold" text-anchor="middle">Trial Probes Succeed → Reset Metrics &amp; Close Circuit</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Bulkheads -->
+      <div id="bulkheads" class="deep-dive-card">
+        <div class="deep-dive-header">
+          <h3>2.2 Bulkhead Isolation: Thread-Pool vs. Semaphore</h3>
+          <span class="card-tag">Compartmentalization</span>
+        </div>
+        <p style="color: var(--text-secondary);">
+          Borrowed from ship hull engineering, bulkheads allocate bounded resource budgets per downstream integration so one misbehaving partner cannot starve healthy endpoints.
+        </p>
+
+        <div class="two-col">
+          <div class="info-box">
+            <h4>Thread-Pool Bulkhead</h4>
+            <p>Assigns a dedicated executor pool + bounded queue per dependency (e.g., 16 threads for Payment Gateway). If Payments stalls, only those 16 threads saturate; HTTP worker threads and Kafka consumers continue processing other work unaffected.</p>
+          </div>
+          <div class="info-box teal">
+            <h4>Semaphore Bulkhead</h4>
+            <p>Uses a lightweight atomic counter (`Semaphore`) on the caller's thread to cap concurrent executions without context-switching overhead. Best suited for non-blocking reactive pipelines (`WebClient`) or fast in-memory operations.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rate Limiting -->
+      <div id="rate-limiting" class="deep-dive-card">
+        <div class="deep-dive-header">
+          <h3>2.3 Rate Limiting: Token Bucket vs. Sliding Window</h3>
+          <span class="card-tag">Ingress Governance</span>
+        </div>
+
+        <div class="infographic-box">
+          <svg viewBox="0 0 880 220" width="100%" style="max-width: 880px; display: block; margin: 0 auto;">
+            <rect width="880" height="220" rx="8" fill="#141417"/>
+            
+            <!-- Left: Token Bucket -->
+            <text x="215" y="26" fill="#58a6ff" font-size="13" font-weight="bold" text-anchor="middle">Token Bucket (Allows Controlled Bursts)</text>
+            <text x="115" y="56" fill="#3fb998" font-size="11" text-anchor="middle">Refill Rate: r tokens/sec</text>
+            <path d="M115 64 L115 86" stroke="#3fb998" stroke-width="2" stroke-dasharray="3 2"/>
+            
+            <!-- Bucket -->
+            <path d="M75 90 H155 V160 A8 8 0 0 1 147 168 H83 A8 8 0 0 1 75 160 Z" fill="#1d2530" stroke="#58a6ff" stroke-width="2.5"/>
+            <circle cx="96" cy="150" r="8" fill="#e5a93c"/>
+            <circle cx="116" cy="150" r="8" fill="#e5a93c"/>
+            <circle cx="136" cy="150" r="8" fill="#e5a93c"/>
+            <circle cx="106" cy="130" r="8" fill="#e5a93c"/>
+            <circle cx="126" cy="130" r="8" fill="#e5a93c"/>
+            <text x="115" y="188" fill="#84848e" font-size="10" text-anchor="middle">Capacity B (Max Burst)</text>
+
+            <!-- Incoming Request -->
+            <rect x="215" y="95" width="185" height="34" rx="6" fill="#1e2d24" stroke="#3fb998"/>
+            <text x="307" y="116" fill="#3fb998" font-size="11" text-anchor="middle">Token &ge; 1 → Consume &amp; 200 OK</text>
+            <rect x="215" y="142" width="185" height="34" rx="6" fill="#331c1e" stroke="#f85149"/>
+            <text x="307" y="163" fill="#f85149" font-size="11" text-anchor="middle">Bucket Empty → HTTP 429</text>
+
+            <line x1="435" y1="20" x2="435" y2="200" stroke="#2c2c32" stroke-width="2"/>
+
+            <!-- Right: Sliding Window Counter -->
+            <text x="655" y="26" fill="#e0634c" font-size="13" font-weight="bold" text-anchor="middle">Sliding Window Counter (O(1) Memory)</text>
+            <rect x="475" y="75" width="160" height="48" rx="4" fill="#232329" stroke="#84848e"/>
+            <text x="555" y="96" fill="#b5b5bd" font-size="11" text-anchor="middle">Prev Window (10:00)</text>
+            <text x="555" y="113" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">Count = 80</text>
+
+            <rect x="635" y="75" width="160" height="48" rx="4" fill="#2b2120" stroke="#e0634c"/>
+            <text x="715" y="96" fill="#e0634c" font-size="11" text-anchor="middle">Curr Window (10:01)</text>
+            <text x="715" y="113" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">Count = 30</text>
+
+            <!-- Rolling Window Overlay -->
+            <rect x="575" y="65" width="160" height="68" rx="6" fill="none" stroke="#e5a93c" stroke-width="2.5" stroke-dasharray="5 3"/>
+            <text x="655" y="154" fill="#e5a93c" font-size="11" font-weight="bold" text-anchor="middle">Rolling 60s Window (37.5% overlap)</text>
+            <text x="655" y="174" fill="#b5b5bd" font-size="11" text-anchor="middle">Est. Rate = (80 × 0.375) + 30 = 60 req/min</text>
+          </svg>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Algorithm</th>
+                <th>State Footprint</th>
+                <th>Boundary Behavior</th>
+                <th>Best Production Fit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Token Bucket</strong></td>
+                <td>$O(1)$ — 2 numbers (`tokens`, `lastRefillTs`)</td>
+                <td>Allows bursts up to bucket capacity $B$, smoothed over time at refill rate $r$.</td>
+                <td>API Gateways, per-tenant burst allowance (Stripe, AWS API Gateway).</td>
+              </tr>
+              <tr>
+                <td><strong>Sliding Window Log</strong></td>
+                <td>$O(N)$ — Redis `ZSET` of every request timestamp</td>
+                <td>100% mathematically exact across any rolling interval; zero boundary spikes.</td>
+                <td>Strict low-volume security limits (e.g., 5 OTP attempts per 10 mins).</td>
+              </tr>
+              <tr>
+                <td><strong>Sliding Window Counter</strong></td>
+                <td>$O(1)$ — 2 integer counters (previous + current bucket)</td>
+                <td>Weighted interpolation eliminates fixed-window boundary doubling with negligible error (&lt;0.01%).</td>
+                <td>High-throughput distributed Redis rate limiters (Cloudflare style).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Backpressure -->
+      <div id="backpressure" class="deep-dive-card">
+        <div class="deep-dive-header">
+          <h3>2.4 End-to-End Backpressure</h3>
+          <span class="card-tag">Consumer-Driven Flow Control</span>
+        </div>
+        <p style="color: var(--text-secondary);">
+          While rate limiting drops excess traffic at the perimeter, <strong>backpressure</strong> propagates downstream congestion upstream so fast producers never overwhelm slow consumers with unbounded buffers.
+        </p>
+        <ul class="styled-list">
+          <li><strong>Pull-Based Demand (`Subscription.request(n)` &amp; Kafka `poll()`):</strong> Consumers fetch only as many records as their local worker pool can process within `max.poll.interval.ms`.</li>
+          <li><strong>Bounded Queues Over Unbounded Buffers:</strong> Unbounded queues mask overload until JVM heap exhaustion (`OutOfMemoryError`). Always bound queues and apply explicit rejection policies (`AbortPolicy`, `CallerRunsPolicy`, or HTTP `503 Retry-After`).</li>
+          <li><strong>Transport-Layer Windows:</strong> HTTP/2 and gRPC enforce per-stream receive windows so network senders automatically pause packet emission when receiver socket buffers fill.</li>
+        </ul>
+      </div>
+
+      <!-- Distributed Sagas -->
+      <div id="distributed-sagas" class="deep-dive-card">
+        <div class="deep-dive-header">
+          <h3>2.5 Distributed Sagas: Choreography vs. Orchestration</h3>
+          <span class="card-tag">Distributed Transactions</span>
+        </div>
+        <p style="color: var(--text-secondary);">
+          In database-per-service architectures, holding distributed Two-Phase Commit (2PC) locks destroys availability. A <strong>Saga</strong> decomposes a business transaction into sequential local ACID transactions, where every step $T_i$ has an explicit compensating rollback transaction $C_i$.
+        </p>
+
+        <div class="infographic-box">
+          <svg viewBox="0 0 880 245" width="100%" style="max-width: 880px; display: block; margin: 0 auto;">
+            <rect width="880" height="245" rx="8" fill="#141417"/>
+            
+            <!-- Left: Choreography -->
+            <text x="215" y="26" fill="#3fb998" font-size="13" font-weight="bold" text-anchor="middle">A. Choreography (Decentralized Events)</text>
+            <rect x="35" y="65" width="95" height="44" rx="6" fill="#262629" stroke="#3fb998"/>
+            <text x="82" y="91" fill="#fff" font-size="11" text-anchor="middle">Order Svc</text>
+
+            <rect x="170" y="65" width="95" height="44" rx="6" fill="#262629" stroke="#3fb998"/>
+            <text x="217" y="91" fill="#fff" font-size="11" text-anchor="middle">Inventory Svc</text>
+
+            <rect x="305" y="65" width="95" height="44" rx="6" fill="#262629" stroke="#e0634c"/>
+            <text x="352" y="91" fill="#fff" font-size="11" text-anchor="middle">Payment Svc</text>
+
+            <rect x="35" y="155" width="365" height="36" rx="6" fill="#1f242d" stroke="#58a6ff"/>
+            <text x="217" y="177" fill="#58a6ff" font-size="11" font-weight="bold" text-anchor="middle">Apache Kafka Event Bus (Pub / Sub)</text>
+
+            <path d="M82 109 L82 155 M217 109 L217 155 M352 109 L352 155" stroke="#84848e" stroke-width="1.8"/>
+            <text x="217" y="214" fill="#84848e" font-size="10" text-anchor="middle">Pros: Zero central bottleneck • Cons: Implicit workflow, hard to trace</text>
+
+            <line x1="435" y1="20" x2="435" y2="225" stroke="#2c2c32" stroke-width="2"/>
+
+            <!-- Right: Orchestration -->
+            <text x="655" y="26" fill="#e0634c" font-size="13" font-weight="bold" text-anchor="middle">B. Orchestration (Central State Machine)</text>
+            
+            <rect x="570" y="48" width="170" height="46" rx="8" fill="#32211e" stroke="#e0634c" stroke-width="2"/>
+            <text x="655" y="69" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">Order Saga Orchestrator</text>
+            <text x="655" y="84" fill="#e0634c" font-size="10" text-anchor="middle">Persists Saga State DB</text>
+
+            <rect x="475" y="145" width="105" height="44" rx="6" fill="#262629" stroke="#3fb998"/>
+            <text x="527" y="171" fill="#fff" font-size="11" text-anchor="middle">Inventory Svc</text>
+
+            <rect x="602" y="145" width="105" height="44" rx="6" fill="#262629" stroke="#e5a93c"/>
+            <text x="655" y="171" fill="#fff" font-size="11" text-anchor="middle">Payment Svc</text>
+
+            <rect x="730" y="145" width="105" height="44" rx="6" fill="#262629" stroke="#58a6ff"/>
+            <text x="782" y="171" fill="#fff" font-size="11" text-anchor="middle">Shipping Svc</text>
+
+            <path d="M615 94 L527 145" stroke="#3fb998" stroke-width="1.8"/>
+            <path d="M655 94 L655 145" stroke="#e5a93c" stroke-width="1.8"/>
+            <path d="M695 94 L782 145" stroke="#58a6ff" stroke-width="1.8"/>
+            <text x="655" y="214" fill="#84848e" font-size="10" text-anchor="middle">Pros: Explicit audit log, clean compensations &amp; timeouts</text>
+          </svg>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Criterion</th>
+                <th>Choreography (Event-Driven)</th>
+                <th>Orchestration (Central Coordinator)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Control Flow</strong></td>
+                <td>Services react to domain events independently without a central controller.</td>
+                <td>A central state machine sends explicit commands and awaits reply events.</td>
+              </tr>
+              <tr>
+                <td><strong>Coupling</strong></td>
+                <td>Loose runtime coupling, but workflow state is fragmented across services.</td>
+                <td>Explicit workflow logic in one place; participants couple only to command contracts.</td>
+              </tr>
+              <tr>
+                <td><strong>Compensation &amp; Timeouts</strong></td>
+                <td>Complex multi-branch rollbacks risk cyclic event loops and missing timeouts.</td>
+                <td>Deterministic rollback sequencing (`T2 fails → execute C1`) and SLA timers.</td>
+              </tr>
+              <tr>
+                <td><strong>Required Guarantees</strong></td>
+                <td colspan="2"><strong>Semantic Locks</strong> (`PENDING` status during flight), <strong>Idempotent Consumers</strong> (`processed_events` table), and <strong>Transactional Outbox</strong> (atomic DB + Kafka publish).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PART 3: CONCRETE JAVA / SPRING BOOT ARCHITECTURE          -->
+    <!-- ========================================================= -->
+    <section id="spring-architecture" class="catalog-section">
+      <div class="section-heading">
+        3. Java 21 &amp; Spring Boot Reference Architecture <span class="pill">Production Blueprint</span>
+      </div>
+      <p class="section-lead">
+        End-to-end Procurement Order &amp; Payment workflow combining <strong>Resilience4j Thread-Pool Bulkheads</strong>,
+        <strong>Circuit Breakers</strong>, <strong>Idempotent Kafka Consumers</strong>, and an <strong>Orchestrated Saga</strong>.
+      </p>
+
+      <!-- End-to-End Architecture Diagram -->
+      <div class="deep-dive-card">
+        <div class="deep-dive-header">
+          <h3>End-to-End Sequence &amp; Failure Recovery Blueprint</h3>
+          <span class="card-tag">Apache Kafka + Resilience4j</span>
+        </div>
+
+        <div class="infographic-box">
+          <svg viewBox="0 0 900 340" width="100%" style="max-width: 900px; display: block; margin: 0 auto;">
+            <rect width="900" height="340" rx="8" fill="#141417"/>
+            
+            <!-- Step 1: Order Orchestrator -->
+            <rect x="25" y="110" width="195" height="125" rx="10" fill="#262629" stroke="#e0634c" stroke-width="2.5"/>
+            <text x="122" y="138" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">Order Service</text>
+            <text x="122" y="156" fill="#e0634c" font-size="11" font-weight="bold" text-anchor="middle">(Saga Orchestrator)</text>
+            <rect x="42" y="172" width="160" height="46" rx="5" fill="#19191d" stroke="#38383d"/>
+            <text x="122" y="191" fill="#b5b5bd" font-size="10" text-anchor="middle">SagaInstance State DB</text>
+            <text x="122" y="207" fill="#3fb998" font-size="9" text-anchor="middle">PENDING → COMPLETED / COMPENSATED</text>
+
+            <!-- Kafka Topics Column -->
+            <rect x="275" y="32" width="210" height="46" rx="6" fill="#1d242e" stroke="#3fb998" stroke-width="1.8"/>
+            <text x="380" y="52" fill="#3fb998" font-size="11" font-weight="bold" text-anchor="middle">Kafka: inventory.commands</text>
+            <text x="380" y="68" fill="#84848e" font-size="9" text-anchor="middle">ReserveInventory / ReleaseInventory</text>
+
+            <rect x="275" y="102" width="210" height="46" rx="6" fill="#1d242e" stroke="#3fb998" stroke-width="1.8"/>
+            <text x="380" y="122" fill="#3fb998" font-size="11" font-weight="bold" text-anchor="middle">Kafka: inventory.replies</text>
+            <text x="380" y="138" fill="#84848e" font-size="9" text-anchor="middle">InventoryReservedEvent</text>
+
+            <rect x="275" y="192" width="210" height="46" rx="6" fill="#1d242e" stroke="#e5a93c" stroke-width="1.8"/>
+            <text x="380" y="212" fill="#e5a93c" font-size="11" font-weight="bold" text-anchor="middle">Kafka: payment.commands</text>
+            <text x="380" y="228" fill="#84848e" font-size="9" text-anchor="middle">ProcessPaymentCommand</text>
+
+            <rect x="275" y="262" width="210" height="46" rx="6" fill="#1d242e" stroke="#e5a93c" stroke-width="1.8"/>
+            <text x="380" y="282" fill="#e5a93c" font-size="11" font-weight="bold" text-anchor="middle">Kafka: payment.replies</text>
+            <text x="380" y="298" fill="#84848e" font-size="9" text-anchor="middle">PaymentCompleted / PaymentFailed</text>
+
+            <!-- Inventory Service -->
+            <rect x="545" y="42" width="175" height="95" rx="10" fill="#262629" stroke="#3fb998" stroke-width="2"/>
+            <text x="632" y="68" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">Inventory Service</text>
+            <text x="632" y="88" fill="#b5b5bd" font-size="10" text-anchor="middle">Local ACID Stock Lock</text>
+            <text x="632" y="106" fill="#3fb998" font-size="10" text-anchor="middle">Step 1: Reserve Stock</text>
+            <text x="632" y="122" fill="#f85149" font-size="10" text-anchor="middle">Compensate: Release Stock</text>
+
+            <!-- Payment Service with Resilience4j -->
+            <rect x="545" y="185" width="185" height="125" rx="10" fill="#262629" stroke="#e5a93c" stroke-width="2"/>
+            <text x="637" y="210" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">Payment Service</text>
+            <rect x="560" y="222" width="155" height="24" rx="4" fill="#33261d" stroke="#e0634c"/>
+            <text x="637" y="238" fill="#e0634c" font-size="10" font-weight="bold" text-anchor="middle">1. ThreadPoolBulkhead (16)</text>
+            <rect x="560" y="252" width="155" height="24" rx="4" fill="#331c1e" stroke="#f85149"/>
+            <text x="637" y="268" fill="#f85149" font-size="10" font-weight="bold" text-anchor="middle">2. CircuitBreaker (50%)</text>
+            <text x="637" y="296" fill="#84848e" font-size="9" text-anchor="middle">+ Idempotency DB Check</text>
+
+            <!-- External Payment Gateway -->
+            <rect x="770" y="205" width="108" height="85" rx="8" fill="#1a1a1f" stroke="#58a6ff" stroke-width="2" stroke-dasharray="4 3"/>
+            <text x="824" y="238" fill="#58a6ff" font-size="11" font-weight="bold" text-anchor="middle">External</text>
+            <text x="824" y="254" fill="#58a6ff" font-size="11" font-weight="bold" text-anchor="middle">Payment</text>
+            <text x="824" y="270" fill="#58a6ff" font-size="11" font-weight="bold" text-anchor="middle">Gateway</text>
+
+            <!-- Connections -->
+            <path d="M220 135 L275 55" stroke="#3fb998" stroke-width="1.8" fill="none"/>
+            <path d="M275 125 L220 155" stroke="#3fb998" stroke-width="1.8" fill="none"/>
+            <path d="M220 185 L275 215" stroke="#e5a93c" stroke-width="1.8" fill="none"/>
+            <path d="M275 285 L220 215" stroke="#e5a93c" stroke-width="1.8" fill="none"/>
+
+            <path d="M485 55 L545 75" stroke="#3fb998" stroke-width="1.8"/>
+            <path d="M545 110 L485 125" stroke="#3fb998" stroke-width="1.8"/>
+
+            <path d="M485 215 L545 230" stroke="#e5a93c" stroke-width="1.8"/>
+            <path d="M545 275 L485 285" stroke="#e5a93c" stroke-width="1.8"/>
+
+            <path d="M730 247 L770 247" stroke="#58a6ff" stroke-width="2"/>
+          </svg>
+          <div class="infographic-caption">Figure 2: Step 1 reserves inventory locally; Step 2 executes the external payment call behind a ThreadPoolBulkhead and CircuitBreaker. On payment failure, the orchestrator emits ReleaseInventoryCommand.</div>
+        </div>
+
+        <div class="info-box">
+          <h4>Critical Aspect Ordering Rule in Resilience4j</h4>
+          <p>
+            Configure <strong>Bulkhead (outer) &rarr; CircuitBreaker (inner)</strong>. If the Circuit Breaker were outside the Bulkhead, local thread-pool rejections (`BulkheadFullException`) would count as downstream failures and falsely trip the Circuit Breaker even when the external Payment Gateway is healthy.
+          </p>
+        </div>
+      </div>
+
+      <!-- GitHub-style Annotated Code Blocks -->
+      <div id="spring-code" class="deep-dive-card">
+        <div class="deep-dive-header">
+          <h3>Annotated Spring Boot Implementation</h3>
+          <span class="card-tag">Java 21 • Properties • Kafka</span>
+        </div>
+
+        <!-- Code Block 1: application.properties -->
+        <div class="git-code-container">
+          <div class="git-code-header">
+            <div class="git-file-info">
+              <div class="git-dots"><span></span><span></span><span></span></div>
+              <span class="git-file-badge">src/main/resources/application.properties</span>
+              <span>Resilience4j &amp; Aspect Order Config</span>
+            </div>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><code><span class="com"># ============================================================================</span>
+<span class="com"># 1. ASPECT EXECUTION ORDER (Higher number = Outer wrapper)</span>
+<span class="com"># Bulkhead wraps CircuitBreaker so local bulkhead rejections do NOT trip the CB</span>
+<span class="com"># ============================================================================</span>
+<span class="prop">resilience4j.bulkhead.bulkhead-aspect-order</span>=<span class="num">2</span>
+<span class="prop">resilience4j.circuitbreaker.circuit-breaker-aspect-order</span>=<span class="num">1</span>
+
+<span class="com"># ============================================================================</span>
+<span class="com"># 2. THREAD-POOL BULKHEAD (Isolates external HTTP calls from Kafka consumers)</span>
+<span class="com"># ============================================================================</span>
+<span class="prop">resilience4j.thread-pool-bulkhead.instances.paymentGateway.core-thread-pool-size</span>=<span class="num">8</span>
+<span class="prop">resilience4j.thread-pool-bulkhead.instances.paymentGateway.max-thread-pool-size</span>=<span class="num">16</span>
+<span class="prop">resilience4j.thread-pool-bulkhead.instances.paymentGateway.queue-capacity</span>=<span class="num">32</span>
+<span class="prop">resilience4j.thread-pool-bulkhead.instances.paymentGateway.keep-alive-duration</span>=<span class="val">20ms</span>
+
+<span class="com"># ============================================================================</span>
+<span class="com"># 3. CIRCUIT BREAKER (Fail-fast when >= 50% of last 20 calls fail or exceed 2s)</span>
+<span class="com"># ============================================================================</span>
+<span class="prop">resilience4j.circuitbreaker.instances.paymentGateway.sliding-window-type</span>=<span class="val">COUNT_BASED</span>
+<span class="prop">resilience4j.circuitbreaker.instances.paymentGateway.sliding-window-size</span>=<span class="num">20</span>
+<span class="prop">resilience4j.circuitbreaker.instances.paymentGateway.minimum-number-of-calls</span>=<span class="num">10</span>
+<span class="prop">resilience4j.circuitbreaker.instances.paymentGateway.failure-rate-threshold</span>=<span class="num">50</span>
+<span class="prop">resilience4j.circuitbreaker.instances.paymentGateway.slow-call-rate-threshold</span>=<span class="num">50</span>
+<span class="prop">resilience4j.circuitbreaker.instances.paymentGateway.slow-call-duration-threshold</span>=<span class="val">2s</span>
+<span class="prop">resilience4j.circuitbreaker.instances.paymentGateway.wait-duration-in-open-state</span>=<span class="val">15s</span>
+<span class="prop">resilience4j.circuitbreaker.instances.paymentGateway.permitted-number-of-calls-in-half-open-state</span>=<span class="num">3</span></code></pre>
+        </div>
+
+        <!-- Code Block 2: PaymentGatewayClient.java -->
+        <div class="git-code-container">
+          <div class="git-code-header">
+            <div class="git-file-info">
+              <div class="git-dots"><span></span><span></span><span></span></div>
+              <span class="git-file-badge">PaymentGatewayClient.java</span>
+              <span>Bulkhead + CircuitBreaker + Idempotency Header</span>
+            </div>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><code><span class="ann">@Service</span>
+<span class="ann">@RequiredArgsConstructor</span>
+<span class="kw">public class</span> <span class="type">PaymentGatewayClient</span> {
+
+    <span class="kw">private final</span> <span class="type">RestClient</span> restClient;
+
+    <span class="com">/**</span>
+<span class="com">     * Executes the remote charge on a dedicated thread pool (Bulkhead)</span>
+<span class="com">     * guarded by a sliding-window Circuit Breaker.</span>
+<span class="com">     * Passes sagaId as Idempotency-Key so gateway retries never double-charge.</span>
+<span class="com">     */</span>
+    <span class="ann">@Bulkhead</span>(name = <span class="str">"paymentGateway"</span>, type = <span class="type">Bulkhead.Type</span>.THREADPOOL, fallbackMethod = <span class="str">"gatewayFallback"</span>)
+    <span class="ann">@CircuitBreaker</span>(name = <span class="str">"paymentGateway"</span>, fallbackMethod = <span class="str">"gatewayFallback"</span>)
+    <span class="kw">public</span> <span class="type">CompletableFuture&lt;GatewayResponse&gt;</span> charge(<span class="type">String</span> sagaId, <span class="type">BigDecimal</span> amount) {
+        <span class="kw">return</span> <span class="type">CompletableFuture</span>.supplyAsync(() -&gt;
+            restClient.post()
+                .uri(<span class="str">"/v1/charges"</span>)
+                .header(<span class="str">"Idempotency-Key"</span>, sagaId)
+                .body(<span class="kw">new</span> <span class="type">ChargeRequest</span>(sagaId, amount))
+                .retrieve()
+                .body(<span class="type">GatewayResponse</span>.<span class="kw">class</span>)
+        );
+    }
+
+    <span class="com">/**</span>
+<span class="com">     * Unified fallback invoked when:</span>
+<span class="com">     * 1. BulkheadFullException: all 16 threads + 32 queue slots are saturated</span>
+<span class="com">     * 2. CallNotPermittedException: Circuit Breaker is OPEN</span>
+<span class="com">     * 3. HttpServerErrorException / ResourceAccessException: 5xx or socket timeout</span>
+<span class="com">     */</span>
+    <span class="kw">private</span> <span class="type">CompletableFuture&lt;GatewayResponse&gt;</span> gatewayFallback(
+            <span class="type">String</span> sagaId, <span class="type">BigDecimal</span> amount, <span class="type">Throwable</span> ex) {
+        <span class="kw">return</span> <span class="type">CompletableFuture</span>.completedFuture(
+            <span class="type">GatewayResponse</span>.failed(<span class="str">"GATEWAY_UNAVAILABLE: "</span> + ex.getClass().getSimpleName())
+        );
+    }
+}</code></pre>
+        </div>
+
+        <!-- Code Block 3: PaymentCommandHandler.java -->
+        <div class="git-code-container">
+          <div class="git-code-header">
+            <div class="git-file-info">
+              <div class="git-dots"><span></span><span></span><span></span></div>
+              <span class="git-file-badge">PaymentCommandHandler.java</span>
+              <span>Idempotent Kafka Consumer</span>
+            </div>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><code><span class="ann">@Component</span>
+<span class="ann">@RequiredArgsConstructor</span>
+<span class="kw">public class</span> <span class="type">PaymentCommandHandler</span> {
+
+    <span class="kw">private final</span> <span class="type">PaymentGatewayClient</span> gatewayClient;
+    <span class="kw">private final</span> <span class="type">ProcessedEventRepository</span> processedRepo;
+    <span class="kw">private final</span> <span class="type">KafkaTemplate&lt;String, Object&gt;</span> kafkaTemplate;
+
+    <span class="ann">@KafkaListener</span>(topics = <span class="str">"payment.commands"</span>, groupId = <span class="str">"payment-service"</span>)
+    <span class="ann">@Transactional</span>
+    <span class="kw">public void</span> handle(<span class="type">ProcessPaymentCommand</span> cmd) {
+        <span class="com">// 1. Deduplicate at-least-once Kafka deliveries via local DB primary key</span>
+        <span class="kw">if</span> (processedRepo.existsById(cmd.eventId())) {
+            <span class="kw">return</span>;
+        }
+
+        <span class="com">// 2. Invoke isolated gateway call (socket timeout configured on RestClient)</span>
+        <span class="type">GatewayResponse</span> response = gatewayClient.charge(cmd.sagaId(), cmd.amount()).join();
+
+        <span class="com">// 3. Record eventId inside same transaction before publishing reply</span>
+        processedRepo.save(<span class="kw">new</span> <span class="type">ProcessedEvent</span>(cmd.eventId(), <span class="type">Instant</span>.now()));
+
+        <span class="com">// 4. Key Kafka reply by sagaId to preserve strict per-saga partition ordering</span>
+        <span class="kw">if</span> (response.isSuccess()) {
+            kafkaTemplate.send(<span class="str">"payment.replies"</span>, cmd.sagaId(),
+                <span class="kw">new</span> <span class="type">PaymentCompletedEvent</span>(cmd.sagaId(), cmd.orderId(), response.transactionId()));
+        } <span class="kw">else</span> {
+            kafkaTemplate.send(<span class="str">"payment.replies"</span>, cmd.sagaId(),
+                <span class="kw">new</span> <span class="type">PaymentFailedEvent</span>(cmd.sagaId(), cmd.orderId(), response.failureReason()));
+        }
+    }
+}</code></pre>
+        </div>
+
+        <!-- Code Block 4: OrderSagaOrchestrator.java -->
+        <div class="git-code-container">
+          <div class="git-code-header">
+            <div class="git-file-info">
+              <div class="git-dots"><span></span><span></span><span></span></div>
+              <span class="git-file-badge">OrderSagaOrchestrator.java</span>
+              <span>Stateful Saga Coordinator &amp; Compensation Logic</span>
+            </div>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre><code><span class="ann">@Component</span>
+<span class="ann">@RequiredArgsConstructor</span>
+<span class="kw">public class</span> <span class="type">OrderSagaOrchestrator</span> {
+
+    <span class="kw">private final</span> <span class="type">SagaRepository</span> sagaRepository;
+    <span class="kw">private final</span> <span class="type">KafkaTemplate&lt;String, Object&gt;</span> kafkaTemplate;
+
+    <span class="ann">@Transactional</span>
+    <span class="kw">public void</span> startSaga(<span class="type">UUID</span> orderId, <span class="type">UUID</span> customerId, <span class="type">String</span> sku, <span class="kw">int</span> qty, <span class="type">BigDecimal</span> total) {
+        <span class="type">String</span> sagaId = <span class="type">UUID</span>.randomUUID().toString();
+        <span class="type">SagaInstance</span> saga = <span class="type">SagaInstance</span>.create(sagaId, orderId, customerId, sku, qty, total);
+        sagaRepository.save(saga);
+
+        <span class="com">// Step 1: Reserve Inventory first (cheap local DB lock before external HTTP payment)</span>
+        kafkaTemplate.send(<span class="str">"inventory.commands"</span>, sagaId,
+            <span class="kw">new</span> <span class="type">ReserveInventoryCommand</span>(<span class="type">UUID</span>.randomUUID().toString(), sagaId, orderId, sku, qty));
+    }
+
+    <span class="ann">@KafkaListener</span>(topics = <span class="str">"inventory.replies"</span>, groupId = <span class="str">"order-orchestrator"</span>)
+    <span class="ann">@Transactional</span>
+    <span class="kw">public void</span> onInventoryReply(<span class="type">InventoryReplyEvent</span> reply) {
+        <span class="type">SagaInstance</span> saga = sagaRepository.findById(reply.sagaId()).orElseThrow();
+
+        <span class="kw">if</span> (reply <span class="kw">instanceof</span> <span class="type">InventoryReservedEvent</span>) {
+            <span class="com">// Step 1 succeeded -> Advance state machine to Step 2 (Payment)</span>
+            saga.transitionTo(<span class="type">SagaState</span>.AWAITING_PAYMENT);
+            kafkaTemplate.send(<span class="str">"payment.commands"</span>, saga.getSagaId(),
+                <span class="kw">new</span> <span class="type">ProcessPaymentCommand</span>(<span class="type">UUID</span>.randomUUID().toString(), saga.getSagaId(), saga.getOrderId(), saga.getTotal()));
+        } <span class="kw">else</span> {
+            <span class="com">// Step 1 failed -> Abort cleanly; no prior steps need compensation</span>
+            saga.transitionTo(<span class="type">SagaState</span>.FAILED);
+        }
+    }
+
+    <span class="ann">@KafkaListener</span>(topics = <span class="str">"payment.replies"</span>, groupId = <span class="str">"order-orchestrator"</span>)
+    <span class="ann">@Transactional</span>
+    <span class="kw">public void</span> onPaymentReply(<span class="type">PaymentReplyEvent</span> reply) {
+        <span class="type">SagaInstance</span> saga = sagaRepository.findById(reply.sagaId()).orElseThrow();
+
+        <span class="kw">if</span> (reply <span class="kw">instanceof</span> <span class="type">PaymentCompletedEvent</span>) {
+            <span class="com">// Happy Path Complete!</span>
+            saga.transitionTo(<span class="type">SagaState</span>.COMPLETED);
+        } <span class="kw">else</span> {
+            <span class="com">// Payment failed or Circuit Breaker tripped -> Compensate Step 1!</span>
+            saga.transitionTo(<span class="type">SagaState</span>.COMPENSATING_INVENTORY);
+            kafkaTemplate.send(<span class="str">"inventory.commands"</span>, saga.getSagaId(),
+                <span class="kw">new</span> <span class="type">ReleaseInventoryCommand</span>(<span class="type">UUID</span>.randomUUID().toString(), saga.getSagaId(), saga.getOrderId(), saga.getSku(), saga.getQty()));
+        }
+    }
+}</code></pre>
+        </div>
+
+        <div class="info-box teal">
+          <h4>Production Hardening Note: Transactional Outbox Pattern</h4>
+          <p>
+            To eliminate the dual-write hazard between <code>sagaRepository.save(saga)</code> and <code>kafkaTemplate.send(...)</code>, write outbound Kafka commands into an <code>outbox_events</code> table within the exact same local <code>@Transactional</code> commit and stream them to Kafka via <strong>Debezium CDC</strong> or a transactional outbox relay.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+<script>
+  function copyCode(button) {
+    const pre = button.closest('.git-code-container').querySelector('pre');
+    const text = pre.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      const original = button.innerText;
+      button.innerText = 'Copied!';
+      setTimeout(() => { button.innerText = original; }, 1600);
+    });
+  }
+
+  function downloadPage() {
+    const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'distributed-caching-resilience-sagas-guide.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+</script>
+</body>
+</html>

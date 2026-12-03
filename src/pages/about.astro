@@ -243,17 +243,17 @@ const linkedInUrl = 'https://www.linkedin.com/in/vinayakmanjare/';
 
 	.button-primary {
 		background: var(--accent);
-		color: #fff;
+		color: #08131d;
 	}
 
 	.button-primary:hover {
 		background: var(--accent-dark);
-		color: #fff;
+		color: #08131d;
 	}
 
 	.button-secondary {
 		border-color: rgb(var(--gray-light));
-		background: #fff;
+		background: rgb(13 19 32 / 82%);
 		color: rgb(var(--gray-dark));
 	}
 
@@ -266,8 +266,8 @@ const linkedInUrl = 'https://www.linkedin.com/in/vinayakmanjare/';
 		padding: 1.5rem;
 		border: 1px solid rgb(var(--gray-light));
 		border-radius: 1rem;
-		background: rgb(255 255 255 / 82%);
-		box-shadow: 0 12px 36px rgb(var(--black) / 7%);
+		background: rgb(13 19 32 / 82%);
+		box-shadow: 0 12px 36px rgb(0 0 0 / 28%);
 	}
 
 	.profile-card dl {
@@ -379,7 +379,7 @@ const linkedInUrl = 'https://www.linkedin.com/in/vinayakmanjare/';
 		padding: 1.5rem;
 		border: 1px solid rgb(var(--gray-light));
 		border-radius: 0.8rem;
-		background: #fff;
+		background: rgb(14 22 36 / 92%);
 	}
 
 	.metric {
@@ -407,7 +407,7 @@ const linkedInUrl = 'https://www.linkedin.com/in/vinayakmanjare/';
 		padding: 1.25rem;
 		border: 1px solid rgb(var(--gray-light));
 		border-radius: 0.8rem;
-		background: #fff;
+		background: rgb(14 22 36 / 92%);
 		color: rgb(var(--gray-dark));
 		text-decoration: none;
 		transition: border-color 160ms ease, box-shadow 160ms ease;
@@ -415,7 +415,7 @@ const linkedInUrl = 'https://www.linkedin.com/in/vinayakmanjare/';
 
 	.certification-card:hover {
 		border-color: var(--accent);
-		box-shadow: 0 8px 24px rgb(var(--black) / 8%);
+		box-shadow: 0 12px 32px rgb(0 0 0 / 28%);
 		color: rgb(var(--gray-dark));
 	}
 
@@ -460,7 +460,9 @@ const linkedInUrl = 'https://www.linkedin.com/in/vinayakmanjare/';
 		gap: 2rem;
 		padding: clamp(1.5rem, 4vw, 2.5rem);
 		border-radius: 1rem;
-		background: rgb(var(--gray-dark));
+		background:
+			radial-gradient(ellipse at 86% 30%, rgb(79 70 229 / 14%), transparent 48%),
+			#0d1320;
 		color: #fff;
 	}
 
@@ -481,13 +483,14 @@ const linkedInUrl = 'https://www.linkedin.com/in/vinayakmanjare/';
 
 	.button-light {
 		flex: 0 0 auto;
-		background: #fff;
+		border-color: rgb(56 189 248 / 22%);
+		background: rgb(13 19 32 / 68%);
 		color: rgb(var(--gray-dark));
 	}
 
 	.button-light:hover {
-		background: #e9ebff;
-		color: rgb(var(--gray-dark));
+		background: rgb(56 189 248 / 7%);
+		color: #f8fafc;
 	}
 
 	@media (max-width: 760px) {
