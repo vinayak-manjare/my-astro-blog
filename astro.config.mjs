@@ -8,6 +8,6 @@ import { defineConfig } from 'astro/config';
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://vinayak-manjare.github.io',
-	base: '/',
+	base: '/my-astro-blog',
 	integrations: [mdx(), sitemap(), preact()],
 });
